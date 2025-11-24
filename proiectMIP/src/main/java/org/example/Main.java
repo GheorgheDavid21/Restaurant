@@ -1,13 +1,18 @@
 package org.example;
 
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+
+import com.google.gson.*;
 
 
 public class Main {
     private static final String CONFIG_FILE = "config.json";
     private static final String EXPORT_FILE = "exportMenu.json";
+    private static final String PRODUCT_FILE = "menu.json";
     public static void alegereOptiuni(Menu.Category cat, TreeMap<Menu.Category, ArrayList<Optional<Product>>> products, Order order) {
         var prods = products.get(cat);
         AtomicInteger index = new AtomicInteger(1);
@@ -178,28 +183,126 @@ public class Main {
         System.out.println("Pizza adaugata in comanda: " + pizzaCustom.getName() + " - Pret: " + pizzaCustom.getPrice() + " lei");
     }
 
+    private static AppConfig loadConfig() {
+        Gson gson = new Gson();
+        try (java.io.FileReader reader = new java.io.FileReader(CONFIG_FILE)) {
+            return gson.fromJson(reader, AppConfig.class);
+        } catch (java.io.IOException e) {
+            System.out.println("Eroare la incarcarea fisierului de configurare: " + e.getMessage());
+            return null;
+        } catch (JsonSyntaxException e) {
+            System.out.println("Eroare de sintaxa in fisierul de configurare: " + e.getMessage());
+            return null;
+        }
+    }
+    private static TreeMap<Menu.Category, ArrayList<Optional<Product>>> loadMenu() {
+        Gson gson = new Gson();
+        try (FileReader reader = new FileReader(PRODUCT_FILE)) {
+            JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+            TreeMap<Menu.Category, ArrayList<Optional<Product>>> menu = new TreeMap<>();
+
+            for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
+                String catName = entry.getKey();
+                Menu.Category category;
+                try {
+                    category = Menu.Category.valueOf(catName);
+                } catch (IllegalArgumentException e) {
+                    // skip unknown categories
+                    continue;
+                }
+
+                ArrayList<Optional<Product>> list = new ArrayList<>();
+                JsonArray arr = entry.getValue().getAsJsonArray();
+                for (JsonElement el : arr) {
+                    JsonObject obj = el.getAsJsonObject();
+                    try {
+                        String name = obj.has("name") ? obj.get("name").getAsString() : "unnamed";
+                        double price = obj.has("price") ? obj.get("price").getAsDouble() : 0.0;
+
+                        Product p;
+                        if (obj.has("weight")) {
+                            int weight = obj.get("weight").getAsInt();
+                            p = new Food(name, price, weight); // assumes Food(String,double,int)
+                        } else if (obj.has("volume")) {
+                            int volume = obj.get("volume").getAsInt();
+                            p = new Drink(name, price, volume); // assumes Drink(String,double,int)
+                        } else {
+                            throw new Exception("Unknown product type");
+                        }
+                        list.add(Optional.of(p));
+                    } catch (Exception ex) {
+                        // malformed item -> add empty optional to keep positions or skip
+                        list.add(Optional.empty());
+                    }
+                }
+                menu.put(category, list);
+            }
+
+            // ensure all categories exist (optional)
+            for (Menu.Category c : Menu.Category.values()) {
+                menu.putIfAbsent(c, new ArrayList<>());
+            }
+
+            return menu;
+        } catch (IOException e) {
+            System.out.println("Eroare: `menu.json` lipsește sau nu poate fi citit: " + e.getMessage());
+            return null;
+        } catch (JsonParseException e) {
+            System.out.println("Eroare: `menu.json` este corupt sau nu este JSON valid: " + e.getMessage());
+            return null;
+        }
+    }
+    private static void exportMenu(Menu menu) {
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        Map<String, List<Map<String, Object>>> export = new LinkedHashMap<>();
+
+        // iterate categories in the menu (preserves order)
+        for (Menu.Category category : menu.getProducts().keySet()) {
+            List<Map<String, Object>> items = new ArrayList<>();
+            var categoryList = menu.getProducts().getOrDefault(category, new ArrayList<>());
+            for (Optional<Product> opt : categoryList) {
+                if (opt.isEmpty()) continue;
+                Product p = opt.get();
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("name", p.getName());
+                item.put("price", p.getPrice());
+                // add concrete fields depending on product type
+                if (p instanceof Food f) {
+                    item.put("type", "Food");
+                    item.put("weight", f.getWeight());
+                } else if (p instanceof Drink d) {
+                    item.put("type", "Drink");
+                    item.put("volume", d.getVolume());
+                } else {
+                    item.put("type", "Unknown");
+                }
+                items.add(item);
+            }
+            export.put(category.name(), items);
+        }
+
+        try (java.io.FileWriter writer = new java.io.FileWriter(EXPORT_FILE)) {
+            gson.toJson(export, writer);
+            System.out.println("Meniul a fost exportat cu succes in: " + EXPORT_FILE);
+        } catch (java.io.IOException e) {
+            System.out.println("Eroare la exportarea meniului: " + e.getMessage());
+        }
+    }
 
 
     public static void main(String[] args) {
-        Menu menu = new Menu();
-        menu.addProduct(Menu.Category.FEL_PRINCIPAL, new Food("Pizza Margherita", 45.0, 450));
-        menu.addProduct(Menu.Category.FEL_PRINCIPAL, new Food("Paste Carbonara", 52.5, 400));
-        menu.addProduct(Menu.Category.BAUTURI_RACORITOARE, new Drink("Limonada", 15.0, 400));
-        menu.addProduct(Menu.Category.BAUTURI_RACORITOARE, new Drink("Pepsi", 13.0, 400));
-        menu.addProduct(Menu.Category.ALTE_BAUTURI, new Drink("Apa plata", 8.0, 500));
-        menu.addProduct(Menu.Category.ALTE_BAUTURI, new Drink("Apa carbogazoasa", 8.0, 500));
-        menu.addProduct(Menu.Category.DESERT, new Food("Cheesecake", 14.99, 100));
-        menu.addProduct(Menu.Category.DESERT, new Food("Tiramisu", 18.5, 120));
-        menu.addProduct(Menu.Category.APERITIVE, new Food("Bruschete", 20.0, 250));
-        menu.addProduct(Menu.Category.APERITIVE, new Food("Salata de pui", 30.5, 400));
-        menu.addProduct(Menu.Category.BAUTURI_ALCOOLICE, new Drink("Bere", 15.0, 500));
-        menu.addProduct(Menu.Category.BAUTURI_ALCOOLICE, new Drink("Vin rosu", 25.0, 250));
-        menu.addProduct(Menu.Category.PRODUSE_VEGETARIENE, new Food("Burger vegetarian", 35.0, 300));
-        menu.addProduct(Menu.Category.PRODUSE_VEGETARIENE, new Food("Pizza vegetariana", 45.0, 400));
-
+        AppConfig appConfig = loadConfig();
+        if (appConfig == null) {
+            System.out.println("Nu s-a putut incarca configuratia aplicatiei. Iesire.");
+            return;
+        }
+        Menu menu = new Menu(loadMenu());
+        if (menu.getProducts().isEmpty()) {
+            System.out.println("Meniul este gol sau nu a putut fi incarcat. Iesire.");
+            return;
+        }
+        exportMenu(menu);
         Order order = new Order();
-
-
         var scanner = new Scanner(System.in);
         System.out.println("Selectati 1 pentru a incepe comanda");
         System.out.println("Selectati 2 pentru a cauta un produs dupa nume");
@@ -210,7 +313,7 @@ public class Main {
             switch (initialChoice) {
                 case "1":
                     while (true) {
-                        System.out.println("--- Meniul Restaurantului \"La Andrei\"---");
+                        System.out.println("--- Meniul Restaurantului" +appConfig.getRestaurantName() +"---");
                         menu.showCategory(Menu.Category.APERITIVE);
                         menu.showCategory(Menu.Category.FEL_PRINCIPAL);
                         menu.showCategory(Menu.Category.DESERT);

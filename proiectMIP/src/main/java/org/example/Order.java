@@ -5,7 +5,7 @@ import java.util.HashMap;
 
 
 public class Order {
-    static final double TVA = 0.09;
+//    static final double TVA = 0.09;
     HashMap<Product, Integer> products;
     HashMap<Pizza, Integer> pizzas;
     public Order() {
@@ -31,7 +31,7 @@ public class Order {
             total += pizza.getPrice() * quantity;
             System.out.println(quantity + "x " + pizza.getName());
         }
-        return total + total * TVA;
+        return total + total * AppConfig.TVA;
     }
     public double getTotalWithDiscount(Discount discount, double discountRate) {
         if(discount == null || discountRate <= 0){
@@ -57,7 +57,7 @@ public class Order {
             total += pizza.getPrice() * quantity;
             System.out.println(quantity + "x " + pizza.getName());
         }
-        return total + total * TVA;
+        return total + total * AppConfig.TVA;
     };
 
 

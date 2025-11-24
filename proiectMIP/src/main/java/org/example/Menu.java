@@ -17,6 +17,12 @@ public class Menu {
     }
     private final TreeMap<Category, ArrayList<Optional<Product>>> products = new TreeMap<>();
 
+
+    public Menu() {
+    }
+    public Menu(TreeMap<Category, ArrayList<Optional<Product>>> products) {
+        this.products.putAll(products);
+    }
     public TreeMap<Category, ArrayList<Optional<Product>>> getProducts() {
         return products;
     }
