@@ -1,3 +1,5 @@
+package org.example;
+
 public final class Drink implements Product {
     private String name;
     private double price;
@@ -21,4 +23,10 @@ public final class Drink implements Product {
     public int getVolume() {
         return volume;
     }
+    @Override
+    public String toString() {
+        return "> " + name + " - " + price + " RON - Volum: " + volume + "ml";
+    }
+
 }
+
