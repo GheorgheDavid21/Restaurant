@@ -1,4 +1,6 @@
-package org.example;
+package org.restaurant;
+
+import org.restaurant.products.Product;
 
 import java.util.ArrayList;
 import java.util.Optional;
@@ -6,7 +8,7 @@ import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Menu {
-    enum Category {
+    public enum Category {
         APERITIVE,
         FEL_PRINCIPAL,
         DESERT,

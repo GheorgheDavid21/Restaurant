@@ -1,4 +1,4 @@
-package org.example;
+package org.restaurant.products;
 
 import java.util.ArrayList;
 

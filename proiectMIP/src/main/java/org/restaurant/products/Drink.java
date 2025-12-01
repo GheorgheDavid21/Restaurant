@@ -1,4 +1,4 @@
-package org.example;
+package org.restaurant.products;
 
 public final class Drink implements Product {
     private String name;

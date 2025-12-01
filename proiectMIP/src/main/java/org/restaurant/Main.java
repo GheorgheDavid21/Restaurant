@@ -1,18 +1,28 @@
-package org.example;
+package org.restaurant;
 
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
+import javafx.application.Application;
+
 
 import com.google.gson.*;
+import javafx.application.Application;
+import org.restaurant.GUI.RestaurantApp;
+import org.restaurant.config.AppConfig;
+import org.restaurant.products.Drink;
+import org.restaurant.products.Food;
+import org.restaurant.products.Pizza;
+import org.restaurant.products.Product;
+
+import static javafx.application.Application.launch;
 
 
 public class Main {
-    private static final String CONFIG_FILE = "config.json";
-    private static final String EXPORT_FILE = "exportMenu.json";
-    private static final String PRODUCT_FILE = "menu.json";
+    public static final String CONFIG_FILE = "config.json";
+    public static final String EXPORT_FILE = "exportMenu.json";
+    public static final String PRODUCT_FILE = "menu.json";
     public static void alegereOptiuni(Menu.Category cat, TreeMap<Menu.Category, ArrayList<Optional<Product>>> products, Order order) {
         var prods = products.get(cat);
         AtomicInteger index = new AtomicInteger(1);
@@ -303,127 +313,130 @@ public class Main {
         }
         exportMenu(menu);
         Order order = new Order();
+        order.setTVA(appConfig.getTVA());
         var scanner = new Scanner(System.in);
         System.out.println("Selectati 1 pentru a incepe comanda");
         System.out.println("Selectati 2 pentru a cauta un produs dupa nume");
         System.out.println("Selectati 3 pentru a vedea rapoartele meniului");
         System.out.println("Selectati orice alta tasta pentru a iesi din aplicatie");
-        while (true) {
-            var initialChoice = scanner.nextLine();
-            switch (initialChoice) {
-                case "1":
-                    while (true) {
-                        System.out.println("--- Meniul Restaurantului" +appConfig.getRestaurantName() +"---");
-                        menu.showCategory(Menu.Category.APERITIVE);
-                        menu.showCategory(Menu.Category.FEL_PRINCIPAL);
-                        menu.showCategory(Menu.Category.DESERT);
-                        menu.showCategory(Menu.Category.BAUTURI_RACORITOARE);
-                        menu.showCategory(Menu.Category.BAUTURI_ALCOOLICE);
-                        menu.showCategory(Menu.Category.ALTE_BAUTURI);
-                        menu.showCategory(Menu.Category.PRODUSE_VEGETARIENE);
-                        System.out.println("----------------------------------------");
-                        System.out.println("Apasati tasta 0 pentru a finaliza comanda");
-                        System.out.println("Apasati tasta 1 pentru a selecta un fel principal");
-                        System.out.println("Apasati tasta 2 pentru a selecta un aperitiv");
-                        System.out.println("Apasati tasta 3 pentru a selecta un desert");
-                        System.out.println("Apasati tasta 4 pentru a selecta o bautura racoritoare");
-                        System.out.println("Apasati tasta 5 pentru a selecta o bautura alcoolica");
-                        System.out.println("Apasati tasta 6 pentru a selecta un alt tip de bautura");
-                        System.out.println("Apasati tasta 7 pentru a comanda un produs vegetarian");
-                        System.out.println("Apasati tasta 8 pentru a comanda o pizza customizabila");
-                        System.out.println("Apasati orice alta tasta pentru a iesi din aplicatie");
-                        var choice = scanner.nextLine();
-                        switch (choice) {
-                            case "0":
-                                if (order.products.isEmpty() && order.pizzas.isEmpty()) {
-                                    System.out.println("Nu ati comandat nimic.");
-                                    break;
-                                }
-                                double total = order.getTotalWithDiscount(order.HappyHourDiscount, 0.2);
-                                System.out.println("Total de plata (cu TVA): " + total);
 
-                                System.out.println("Va multumim pentru comanda!");
-                                order.products.clear();
-                                return;
-                            case "1":
-                                alegereOptiuni(Menu.Category.FEL_PRINCIPAL, menu.getProducts(), order);
-                                break;
-                            case "2":
-                                alegereOptiuni(Menu.Category.APERITIVE, menu.getProducts(), order);
-                                break;
-                            case "3":
-                                alegereOptiuni(Menu.Category.DESERT, menu.getProducts(), order);
-                                break;
-                            case "4":
-                                alegereOptiuni(Menu.Category.BAUTURI_RACORITOARE, menu.getProducts(), order);
-                                break;
-                            case "5":
-                                alegereOptiuni(Menu.Category.BAUTURI_ALCOOLICE, menu.getProducts(), order);
-                                break;
-                            case "6":
-                                alegereOptiuni(Menu.Category.ALTE_BAUTURI, menu.getProducts(), order);
-                                break;
-                            case "7":
-                                alegereOptiuni(Menu.Category.PRODUSE_VEGETARIENE, menu.getProducts(), order);
-                                break;
-                            case "8":
-                                buildPizza(order);
-                                break;
-                            default:
-                                System.out.println("Iesire din aplicatie");
-                                return;
-                        }
-                    }
-                case "2":
-                    while (true) {
-                        System.out.println("Introduceti numele produsului pe care doriti sa il cautati sau apasati tasta 0 pentru a iesi din functia de cautare:");
-                        String input = scanner.nextLine();
-                        switch (input) {
-                            case "0":
-                                System.out.println("Iesire din functia de cautare.");
-                                return;
-                            default:
-                                menu.searchProductByName(input);
-                        }
-                    }
-                case "3":
-                    System.out.println("Pretul mediu al deserturilor este: ");
-                    OptionalDouble medieFelPrincipal = menu.getProducts().get(Menu.Category.DESERT).stream()
-                            .filter(Optional::isPresent)
-                            .mapToDouble(prod -> prod.get().getPrice())
-                            .average();
-                    medieFelPrincipal.ifPresentOrElse(
-                            avg -> System.out.println(avg + " lei\n"),
-                            () -> System.out.println("Nu exista produse in aceasta categorie.\n")
-                    );
-                    ArrayList<Product> produseScumpe = menu.getProducts().values().stream()
-                            .flatMap(List::stream)
-                            .filter(Optional::isPresent)
-                            .map(Optional::get)
-                            .filter(prod -> prod.getPrice() > 100.0)
-                            .collect(Collectors.toCollection(ArrayList::new));
-                    if (produseScumpe.isEmpty()) {
-                        System.out.println("Nu exista produse care sa coste mai mult de 100 lei.\n");
-                    } else {
-                        System.out.println("Produse care costa mai mult decat 100 lei:");
-                        for (Product prod : produseScumpe) {
-                            System.out.println(prod.getName() + " - " + prod.getPrice() + " lei");
-                        }
-                        System.out.println();
-                    }
-                    System.out.println("Produse vegetariene in ordine alfabetica:");
-                    ArrayList<Product> produseVegetariene = menu.getProducts().get(Menu.Category.PRODUSE_VEGETARIENE).stream()
-                            .filter(Optional::isPresent)
-                            .map(Optional::get)
-                            .sorted(Comparator.comparing(Product::getName))
-                            .collect(Collectors.toCollection(ArrayList::new));
-                    for (Product prod : produseVegetariene) {
-                        System.out.println(prod.getName() + " - " + prod.getPrice() + " lei");
-                    }
-                    break;
-                default:
-                    System.out.println("Inchiderea aplicatiei.");
-            }
-        }
+        Application.launch(RestaurantApp.class, args);
+//        while (true) {
+//            var initialChoice = scanner.nextLine();
+//            switch (initialChoice) {
+//                case "1":
+//                    while (true) {
+//                        System.out.println("--- Meniul Restaurantului" +appConfig.getRestaurantName() +"---");
+//                        menu.showCategory(Menu.Category.APERITIVE);
+//                        menu.showCategory(Menu.Category.FEL_PRINCIPAL);
+//                        menu.showCategory(Menu.Category.DESERT);
+//                        menu.showCategory(Menu.Category.BAUTURI_RACORITOARE);
+//                        menu.showCategory(Menu.Category.BAUTURI_ALCOOLICE);
+//                        menu.showCategory(Menu.Category.ALTE_BAUTURI);
+//                        menu.showCategory(Menu.Category.PRODUSE_VEGETARIENE);
+//                        System.out.println("----------------------------------------");
+//                        System.out.println("Apasati tasta 0 pentru a finaliza comanda");
+//                        System.out.println("Apasati tasta 1 pentru a selecta un fel principal");
+//                        System.out.println("Apasati tasta 2 pentru a selecta un aperitiv");
+//                        System.out.println("Apasati tasta 3 pentru a selecta un desert");
+//                        System.out.println("Apasati tasta 4 pentru a selecta o bautura racoritoare");
+//                        System.out.println("Apasati tasta 5 pentru a selecta o bautura alcoolica");
+//                        System.out.println("Apasati tasta 6 pentru a selecta un alt tip de bautura");
+//                        System.out.println("Apasati tasta 7 pentru a comanda un produs vegetarian");
+//                        System.out.println("Apasati tasta 8 pentru a comanda o pizza customizabila");
+//                        System.out.println("Apasati orice alta tasta pentru a iesi din aplicatie");
+//                        var choice = scanner.nextLine();
+//                        switch (choice) {
+//                            case "0":
+//                                if (order.products.isEmpty() && order.pizzas.isEmpty()) {
+//                                    System.out.println("Nu ati comandat nimic.");
+//                                    break;
+//                                }
+//                                double total = order.getTotalWithDiscount(order.HappyHourDiscount, 0.2);
+//                                System.out.println("Total de plata (cu TVA): " + total);
+//
+//                                System.out.println("Va multumim pentru comanda!");
+//                                order.products.clear();
+//                                return;
+//                            case "1":
+//                                alegereOptiuni(Menu.Category.FEL_PRINCIPAL, menu.getProducts(), order);
+//                                break;
+//                            case "2":
+//                                alegereOptiuni(Menu.Category.APERITIVE, menu.getProducts(), order);
+//                                break;
+//                            case "3":
+//                                alegereOptiuni(Menu.Category.DESERT, menu.getProducts(), order);
+//                                break;
+//                            case "4":
+//                                alegereOptiuni(Menu.Category.BAUTURI_RACORITOARE, menu.getProducts(), order);
+//                                break;
+//                            case "5":
+//                                alegereOptiuni(Menu.Category.BAUTURI_ALCOOLICE, menu.getProducts(), order);
+//                                break;
+//                            case "6":
+//                                alegereOptiuni(Menu.Category.ALTE_BAUTURI, menu.getProducts(), order);
+//                                break;
+//                            case "7":
+//                                alegereOptiuni(Menu.Category.PRODUSE_VEGETARIENE, menu.getProducts(), order);
+//                                break;
+//                            case "8":
+//                                buildPizza(order);
+//                                break;
+//                            default:
+//                                System.out.println("Iesire din aplicatie");
+//                                return;
+//                        }
+//                    }
+//                case "2":
+//                    while (true) {
+//                        System.out.println("Introduceti numele produsului pe care doriti sa il cautati sau apasati tasta 0 pentru a iesi din functia de cautare:");
+//                        String input = scanner.nextLine();
+//                        switch (input) {
+//                            case "0":
+//                                System.out.println("Iesire din functia de cautare.");
+//                                return;
+//                            default:
+//                                menu.searchProductByName(input);
+//                        }
+//                    }
+//                case "3":
+//                    System.out.println("Pretul mediu al deserturilor este: ");
+//                    OptionalDouble medieFelPrincipal = menu.getProducts().get(Menu.Category.DESERT).stream()
+//                            .filter(Optional::isPresent)
+//                            .mapToDouble(prod -> prod.get().getPrice())
+//                            .average();
+//                    medieFelPrincipal.ifPresentOrElse(
+//                            avg -> System.out.println(avg + " lei\n"),
+//                            () -> System.out.println("Nu exista produse in aceasta categorie.\n")
+//                    );
+//                    ArrayList<Product> produseScumpe = menu.getProducts().values().stream()
+//                            .flatMap(List::stream)
+//                            .filter(Optional::isPresent)
+//                            .map(Optional::get)
+//                            .filter(prod -> prod.getPrice() > 100.0)
+//                            .collect(Collectors.toCollection(ArrayList::new));
+//                    if (produseScumpe.isEmpty()) {
+//                        System.out.println("Nu exista produse care sa coste mai mult de 100 lei.\n");
+//                    } else {
+//                        System.out.println("Produse care costa mai mult decat 100 lei:");
+//                        for (Product prod : produseScumpe) {
+//                            System.out.println(prod.getName() + " - " + prod.getPrice() + " lei");
+//                        }
+//                        System.out.println();
+//                    }
+//                    System.out.println("Produse vegetariene in ordine alfabetica:");
+//                    ArrayList<Product> produseVegetariene = menu.getProducts().get(Menu.Category.PRODUSE_VEGETARIENE).stream()
+//                            .filter(Optional::isPresent)
+//                            .map(Optional::get)
+//                            .sorted(Comparator.comparing(Product::getName))
+//                            .collect(Collectors.toCollection(ArrayList::new));
+//                    for (Product prod : produseVegetariene) {
+//                        System.out.println(prod.getName() + " - " + prod.getPrice() + " lei");
+//                    }
+//                    break;
+//                default:
+//                    System.out.println("Inchiderea aplicatiei.");
+//            }
+//        }
     }
 }

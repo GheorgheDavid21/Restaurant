@@ -1,4 +1,4 @@
-package org.example;
+package org.restaurant.products;
 
 public final class Food implements Product {
 
@@ -24,6 +24,10 @@ public final class Food implements Product {
     @Override
     public String toString() {
         return "> " + name + " - " + price + " RON - Gramaj: " + weight + "g";
+    }
+
+    public void setPrice(double price) {
+        this.price = price;
     }
 
 }

@@ -1,17 +1,28 @@
-package org.example;
+package org.restaurant;
 
+
+import org.restaurant.lambda.Discount;
+import org.restaurant.products.Drink;
+import org.restaurant.products.Pizza;
+import org.restaurant.products.Product;
 
 import java.util.HashMap;
 
 
 public class Order {
 //    static final double TVA = 0.09;
+    static private double TVA;
     HashMap<Product, Integer> products;
     HashMap<Pizza, Integer> pizzas;
     public Order() {
         products = new HashMap<>();
         pizzas = new HashMap<>();
     }
+
+    public void setTVA(double tva) {
+        TVA = tva;
+    }
+
     public void addProduct(Product product, int quantity) {
         products.put(product, products.getOrDefault(product, 0) + quantity);
     }
@@ -31,7 +42,7 @@ public class Order {
             total += pizza.getPrice() * quantity;
             System.out.println(quantity + "x " + pizza.getName());
         }
-        return total + total * AppConfig.TVA;
+        return total + total * this.TVA;
     }
     public double getTotalWithDiscount(Discount discount, double discountRate) {
         if(discount == null || discountRate <= 0){
@@ -57,7 +68,7 @@ public class Order {
             total += pizza.getPrice() * quantity;
             System.out.println(quantity + "x " + pizza.getName());
         }
-        return total + total * AppConfig.TVA;
+        return total + total * this.TVA;
     };
 
 
